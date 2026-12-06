@@ -6,8 +6,6 @@ import com.lostlink.model.Item;
 import com.lostlink.model.Match;
 import com.lostlink.model.Notification;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -38,12 +36,10 @@ import java.util.Optional;
 public class LostLinkController {
 
     private final LostLinkService lostLinkService;
-    private final Environment environment;
 
     @Autowired
-    public LostLinkController(LostLinkService lostLinkService, Environment environment) {
+    public LostLinkController(LostLinkService lostLinkService) {
         this.lostLinkService = lostLinkService;
-        this.environment = environment;
     }
 
     /**
@@ -96,7 +92,7 @@ public class LostLinkController {
         if (registered != null) {
             model.addAttribute("successMessage", "Account created successfully! Please sign in.");
         }
-        model.addAttribute("demoMode", environment.acceptsProfiles(Profiles.of("demo")));
+        model.addAttribute("demoEnabled", lostLinkService.isDemoEnabled());
         return "login";
     }
 

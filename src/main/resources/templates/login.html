@@ -42,8 +42,8 @@
                 <a th:href="@{/register}" style="color: var(--brand-primary); text-decoration: none; font-weight: 600;">Create Account</a>
             </div>
 
-            <!-- Quick Demo Credentials (Only displayed when 'demo' profile is active) -->
-            <div th:if="${demoMode}" style="margin-top: 1.75rem; padding: 1rem; background-color: var(--bg-base); border-radius: var(--radius-md); border: 1px dashed var(--border-subtle); font-size: 0.78rem; color: var(--text-muted);">
+            <!-- Quick Demo Credentials (1-Click Fill; shown only when demo mode is enabled) -->
+            <div th:if="${demoEnabled}" style="margin-top: 1.75rem; padding: 1rem; background-color: var(--bg-base); border-radius: var(--radius-md); border: 1px dashed var(--border-subtle); font-size: 0.78rem; color: var(--text-muted);">
                 <div style="font-weight: 600; color: var(--text-secondary); margin-bottom: 0.35rem;">Quick Demo Access (Click to Autofill):</div>
                 <div class="demo-pill-grid">
                     <button type="button" class="demo-pill-btn" onclick="fillDemo('suryajith@lostlink.edu', 'student123')">

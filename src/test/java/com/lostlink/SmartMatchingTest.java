@@ -8,7 +8,6 @@ import com.lostlink.model.User;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -20,8 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Verifies the Smart Matching Engine scoring, automatic DB match persistence,
  * duplicate claim guard, and linked match/lost-item recovery on claim approval.
  */
-@SpringBootTest
-public class SmartMatchingTest {
+public class SmartMatchingTest extends MySqlIntegrationTestBase {
 
     @Autowired
     private LostLinkService lostLinkService;
@@ -120,13 +118,13 @@ public class SmartMatchingTest {
         // Approve claim and verify both lost and found items become RECOVERED
         lostLinkService.approveClaim(claim.getClaimId(), admin.getUserId(), "Verified strap and initials");
 
+        assertThrows(IllegalStateException.class, () ->
+                lostLinkService.rejectClaim(claim.getClaimId(), admin.getUserId(), "Already reviewed"));
+        assertThrows(IllegalStateException.class, () ->
+                lostLinkService.approveClaim(claim.getClaimId(), admin.getUserId(), "Duplicate approval"));
+
         assertEquals("RECOVERED", lostLinkService.getItemById(found.getItemId()).orElseThrow().getStatus());
         assertEquals("RECOVERED", lostLinkService.getItemById(lost.getItemId()).orElseThrow().getStatus());
-
-        // Attempting to reject or re-approve an already finalized claim must fail
-        assertThrows(IllegalStateException.class, () ->
-                lostLinkService.rejectClaim(claim.getClaimId(), admin.getUserId(), "Late rejection attempt"));
-        assertEquals("RECOVERED", lostLinkService.getItemById(found.getItemId()).orElseThrow().getStatus());
     }
 
     @Test

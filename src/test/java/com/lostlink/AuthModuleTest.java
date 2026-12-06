@@ -7,7 +7,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -21,8 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Phase 3 Test: Verify Java OOP Models, Inheritance, Encapsulation,
  * BCrypt Hashing, and User Registration via LostLinkService.
  */
-@SpringBootTest
-public class AuthModuleTest {
+public class AuthModuleTest extends MySqlIntegrationTestBase {
 
     @Autowired
     private LostLinkService lostLinkService;
@@ -42,7 +40,6 @@ public class AuthModuleTest {
         }
         createdTestEmails.clear();
     }
-
     @Test
     @DisplayName("Verify OOP Inheritance and Subclass Polymorphism")
     void testOopInheritanceAndPolymorphism() {

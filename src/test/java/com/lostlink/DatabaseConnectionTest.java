@@ -3,7 +3,6 @@ package com.lostlink;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -12,8 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Phase 2 Test: Verify JDBC Connectivity and Database Initialization.
  */
-@SpringBootTest
-public class DatabaseConnectionTest {
+public class DatabaseConnectionTest extends MySqlIntegrationTestBase {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
