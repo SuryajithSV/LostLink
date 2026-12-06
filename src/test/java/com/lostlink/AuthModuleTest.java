@@ -6,7 +6,6 @@ import com.lostlink.model.User;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
@@ -17,22 +16,13 @@ import static org.junit.jupiter.api.Assertions.*;
  * Phase 3 Test: Verify Java OOP Models, Inheritance, Encapsulation,
  * BCrypt Hashing, and User Registration via LostLinkService.
  */
-@SpringBootTest
-public class AuthModuleTest {
+public class AuthModuleTest extends MySqlIntegrationTestBase {
 
     @Autowired
     private LostLinkService lostLinkService;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
-
-    @Autowired
-    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
-
-    @org.junit.jupiter.api.AfterEach
-    void cleanupTestUsers() {
-        jdbcTemplate.update("DELETE FROM users WHERE email NOT IN ('admin@lostlink.edu', 'suryajith@lostlink.edu', 'sham@lostlink.edu', 'nitin@lostlink.edu', 'rithvic@lostlink.edu')");
-    }
 
     @Test
     @DisplayName("Verify OOP Inheritance and Subclass Polymorphism")

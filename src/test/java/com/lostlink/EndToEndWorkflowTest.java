@@ -10,7 +10,6 @@ import com.lostlink.model.User;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -31,8 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Admin:
  * - Campus Administrator (admin@lostlink.edu)
  */
-@SpringBootTest
-public class EndToEndWorkflowTest {
+public class EndToEndWorkflowTest extends MySqlIntegrationTestBase {
 
     @Autowired
     private LostLinkService lostLinkService;

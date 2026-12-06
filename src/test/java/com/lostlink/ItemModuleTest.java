@@ -8,7 +8,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -20,8 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Phase 4 Test: Verify Lost and Found Reporting, Database Persistence,
  * Polymorphism (LostItem vs FoundItem), and /items/my-reports query resolution.
  */
-@SpringBootTest
-public class ItemModuleTest {
+public class ItemModuleTest extends MySqlIntegrationTestBase {
 
     @Autowired
     private LostLinkService lostLinkService;

@@ -92,6 +92,7 @@ public class LostLinkController {
         if (registered != null) {
             model.addAttribute("successMessage", "Account created successfully! Please sign in.");
         }
+        model.addAttribute("demoEnabled", lostLinkService.isDemoEnabled());
         return "login";
     }
 
