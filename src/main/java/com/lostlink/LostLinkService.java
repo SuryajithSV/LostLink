@@ -53,6 +53,13 @@ public class LostLinkService implements CommandLineRunner {
     private final JdbcTemplate jdbcTemplate;
     private final PasswordEncoder passwordEncoder;
 
+    @Value("${lostlink.demo:false}")
+    private boolean demoEnabled;
+
+    public boolean isDemoEnabled() {
+        return demoEnabled;
+    }
+
     @Value("${lostlink.upload.dir:uploads}")
     private String uploadDir;
 
@@ -328,6 +335,19 @@ public class LostLinkService implements CommandLineRunner {
     // Seed default accounts on startup
     @Override
     public void run(String... args) {
+        if (demoEnabled) {
+            seedDemoUsers();
+        }
+
+        // Run initial smart matching scan if active items exist without matches yet
+        Long matchCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM matches", Long.class);
+        if (matchCount != null && matchCount == 0) {
+            runGlobalMatchingScan(false);
+        }
+    }
+
+    // =========================================================================
+    private void seedDemoUsers() {
         if (!existsByEmail("admin@lostlink.edu")) {
             Admin admin = new Admin();
             admin.setName("Campus Administrator");
@@ -360,15 +380,8 @@ public class LostLinkService implements CommandLineRunner {
         if (!existsByEmail("rithvic@lostlink.edu")) {
             registerStudent("Rithvic Raj", "rithvic@lostlink.edu", "student123", "CSE", "25CS104", "9876543213");
         }
-
-        // Run initial smart matching scan if active items exist without matches yet
-        Long matchCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM matches", Long.class);
-        if (matchCount != null && matchCount == 0) {
-            runGlobalMatchingScan(false);
-        }
     }
 
-    // =========================================================================
     // 3. ITEM REPORTING & SEARCH (OOP, Comparable & Comparator)
     // =========================================================================
 
@@ -671,13 +684,20 @@ public class LostLinkService implements CommandLineRunner {
             throw new IllegalArgumentException("Claim not found: " + claimId);
         }
 
-        // 1. Approve this claim
-        jdbcTemplate.update(
-                "UPDATE claims SET status = 'APPROVED', reviewed_by = ?, review_comments = ? WHERE claim_id = ?",
-                adminId, comments, claimId);
+        int recovered = jdbcTemplate.update(
+                "UPDATE items SET status = 'RECOVERED' WHERE item_id = ? AND status = 'ACTIVE'",
+                claim.getFoundItemId());
+        if (recovered != 1) {
+            throw new IllegalStateException("Item is no longer available.");
+        }
 
-        // 2. Mark found item RECOVERED
-        jdbcTemplate.update("UPDATE items SET status = 'RECOVERED' WHERE item_id = ?", claim.getFoundItemId());
+        // Approve only a pending claim; any failure rolls back the item update.
+        int updated = jdbcTemplate.update(
+                "UPDATE claims SET status = 'APPROVED', reviewed_by = ?, review_comments = ? WHERE claim_id = ? AND status = 'PENDING'",
+                adminId, comments, claimId);
+        if (updated != 1) {
+            throw new IllegalStateException("Claim has already been reviewed.");
+        }
 
         // 3. If linked to a smart match, mark the match CLAIMED and linked lost item
         // RECOVERED
@@ -729,9 +749,12 @@ public class LostLinkService implements CommandLineRunner {
             claim = jdbcTemplate.queryForObject(CLAIM_BASE_SELECT + "WHERE c.claim_id = ?", claimRowMapper, claimId);
         } catch (EmptyResultDataAccessException ignored) {
         }
-        jdbcTemplate.update(
-                "UPDATE claims SET status = 'REJECTED', reviewed_by = ?, review_comments = ? WHERE claim_id = ?",
+        int updated = jdbcTemplate.update(
+                "UPDATE claims SET status = 'REJECTED', reviewed_by = ?, review_comments = ? WHERE claim_id = ? AND status = 'PENDING'",
                 adminId, comments, claimId);
+        if (updated != 1) {
+            throw new IllegalStateException("Claim is missing or has already been reviewed.");
+        }
         if (claim != null) {
             sendNotification(claim.getClaimantId(),
                     "Your claim for '" + claim.getFoundItemName() + "' was rejected: " + comments,
