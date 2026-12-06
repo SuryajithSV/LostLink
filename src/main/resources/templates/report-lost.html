@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report Lost Item | LostLink</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="app-container">
+        <aside th:replace="~{fragments/sidebar :: studentSidebar('report-lost')}"></aside>
+
+        <!-- Main Content Area -->
+        <main class="app-main">
+            <header class="top-navbar">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <button type="button" class="mobile-nav-toggle" onclick="document.getElementById('appSidebar').classList.toggle('open')">☰</button>
+                    <div class="page-title-section">
+                        <h1>Report a Lost Item</h1>
+                        <p>Enter details of your missing possession to trigger automated matching across campus.</p>
+                    </div>
+                </div>
+                <div class="navbar-actions">
+                    <a th:href="@{/items/my-reports}" class="btn btn-outline btn-sm">View My Reports</a>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+                <div class="card" style="max-width: 800px; margin: 0 auto;">
+                    <div class="card-header">
+                        <span class="card-title">Lost Item Particulars</span>
+                        <span class="item-badge-pill badge-lost">LOST REPORT</span>
+                    </div>
+
+                    <form th:action="@{/items/report-lost}" method="post" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label class="form-label" for="itemName">Item Name *</label>
+                            <input type="text" id="itemName" name="itemName" class="form-control" placeholder="e.g. Sony WH-1000XM4 Headphones" required>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+                            <div class="form-group">
+                                <label class="form-label" for="category">Category *</label>
+                                <select id="category" name="category" class="form-select" required>
+                                    <option value="" disabled selected>Select category</option>
+                                    <option value="Electronics">Electronics &amp; Gadgets</option>
+                                    <option value="ID Cards">ID Cards &amp; Campus Access</option>
+                                    <option value="Wallet & Purse">Wallet &amp; Money</option>
+                                    <option value="Keys">Keys &amp; Keychains</option>
+                                    <option value="Books & Stationery">Books &amp; Stationery</option>
+                                    <option value="Bottles & Tumblers">Bottles &amp; Containers</option>
+                                    <option value="Clothing & Accessories">Clothing &amp; Bags</option>
+                                    <option value="Other">Other Personal Belonging</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="colour">Primary Colour *</label>
+                                <input type="text" id="colour" name="colour" class="form-control" placeholder="e.g. Matte Black / Navy Blue" required>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+                            <div class="form-group">
+                                <label class="form-label" for="brand">Brand / Manufacturer</label>
+                                <input type="text" id="brand" name="brand" class="form-control" placeholder="e.g. Casio, boAt, Apple, Dell, Wildcraft">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="reportDate">Estimated Date Lost *</label>
+                                <input type="date" id="reportDate" name="reportDate" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="location">Approximate Campus Location *</label>
+                            <input type="text" id="location" name="location" list="campusZones" class="form-control" placeholder="Select or type zone (e.g. Central Library 2nd Floor)" required>
+                            <datalist id="campusZones">
+                                <option value="Central Library 2nd Floor"></option>
+                                <option value="Tech Park Lab 2"></option>
+                                <option value="Tech Park Seminar Hall"></option>
+                                <option value="Main Dining Hall"></option>
+                                <option value="Academic Block A"></option>
+                                <option value="Academic Block B"></option>
+                                <option value="Sports Complex"></option>
+                                <option value="Hostel Block"></option>
+                            </datalist>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="description">Detailed Description *</label>
+                            <textarea id="description" name="description" class="form-control" rows="4" placeholder="Mention specific identifiers, stickers, scratches, case design, or contents inside..." required></textarea>
+                            <div class="form-text">The smart matching engine automatically compares these keywords with found reports.</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="image">Photograph (Optional but Recommended)</label>
+                            <input type="file" id="image" name="image" class="form-control" accept="image/*" onchange="previewLostImage(event)">
+                            <img id="lostPreview" style="display:none; margin-top:0.75rem; max-height:180px; border-radius:8px; border:1px solid var(--border-subtle);">
+                        </div>
+
+                        <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+                            <a th:href="@{/dashboard}" class="btn btn-outline">Cancel</a>
+                            <button type="submit" class="btn btn-warning" style="padding: 0.75rem 2rem;">
+                                Submit Lost Report
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script>
+        document.getElementById('reportDate').valueAsDate = new Date();
+        function previewLostImage(e) {
+            const img = document.getElementById('lostPreview');
+            if (e.target.files && e.target.files[0]) {
+                img.src = URL.createObjectURL(e.target.files[0]);
+                img.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>

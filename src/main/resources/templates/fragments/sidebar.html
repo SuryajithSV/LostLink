@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <!-- Shared Role-Aware Sidebar Fragment (renders Admin or Student navigation cleanly) -->
+    <aside th:fragment="studentSidebar(activePage)" id="appSidebar" class="app-sidebar">
+        <!-- Admin Sidebar Mode -->
+        <th:block th:if="${user != null and user.role == 'ROLE_ADMIN'}">
+            <div class="brand-header">
+                <div class="brand-icon" style="background: linear-gradient(135deg, #ef4444, #f97316);">🛡️</div>
+                <div>
+                    <div class="brand-title">LostLink</div>
+                    <div class="brand-tagline" style="color: #ef4444;">Admin Portal</div>
+                </div>
+            </div>
+
+            <ul class="nav-menu">
+                <li class="nav-item"><a th:href="@{/admin}">📊 Overview &amp; Verification</a></li>
+                <li class="nav-item"><a th:href="@{/items/browse}" th:classappend="${activePage == 'browse' ? 'active' : ''}">🧭 Public Browse</a></li>
+            </ul>
+
+            <div class="user-profile-snippet">
+                <div class="user-info">
+                    <span class="user-name" th:text="${user.name ?: 'Administrator'}">Administrator</span>
+                    <span class="user-role-badge" style="color: #ef4444;">ROLE_ADMIN</span>
+                </div>
+                <form th:action="@{/logout}" method="post" style="margin: 0;">
+                    <button type="submit" class="btn btn-outline btn-sm">Logout</button>
+                </form>
+            </div>
+        </th:block>
+
+        <!-- Student Sidebar Mode -->
+        <th:block th:if="${user == null or user.role != 'ROLE_ADMIN'}">
+            <div class="brand-header">
+                <div class="brand-icon">L</div>
+                <div>
+                    <div class="brand-title">LostLink</div>
+                    <div class="brand-tagline">Campus Portal</div>
+                </div>
+            </div>
+
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a th:href="@{/dashboard}" th:classappend="${activePage == 'dashboard' ? 'active' : ''}">📊 Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a th:href="@{/matches}" th:classappend="${activePage == 'matches' ? 'active' : ''}">
+                        ✨ Smart Matches
+                        <span th:if="${suggestedMatchCount != null and suggestedMatchCount > 0}"
+                              class="nav-badge emerald" th:text="${suggestedMatchCount}">0</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a th:href="@{/items/browse}" th:classappend="${activePage == 'browse' ? 'active' : ''}">🧭 Browse Items</a>
+                </li>
+                <li class="nav-item">
+                    <a th:href="@{/items/report-lost}" th:classappend="${activePage == 'report-lost' ? 'active' : ''}">🔍 Report Lost Item</a>
+                </li>
+                <li class="nav-item">
+                    <a th:href="@{/items/report-found}" th:classappend="${activePage == 'report-found' ? 'active' : ''}">🎁 Report Found Item</a>
+                </li>
+                <li class="nav-item">
+                    <a th:href="@{/claims/my-claims}" th:classappend="${activePage == 'my-claims' ? 'active' : ''}">📋 My Claims</a>
+                </li>
+                <li class="nav-item">
+                    <a th:href="@{/notifications}" th:classappend="${activePage == 'notifications' ? 'active' : ''}">
+                        🔔 Notifications
+                        <span th:if="${unreadNotifs != null and unreadNotifs > 0}"
+                              class="nav-badge" th:text="${unreadNotifs}">0</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a th:href="@{/items/my-reports}" th:classappend="${activePage == 'my-reports' ? 'active' : ''}">📁 My Reports</a>
+                </li>
+            </ul>
+
+            <div class="user-profile-snippet">
+                <div class="user-info">
+                    <span class="user-name" th:text="${user?.name ?: 'Student'}">Student</span>
+                    <span class="user-role-badge">STUDENT</span>
+                </div>
+                <form th:action="@{/logout}" method="post" style="margin: 0;">
+                    <button type="submit" class="btn btn-outline btn-sm">Logout</button>
+                </form>
+            </div>
+        </th:block>
+    </aside>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Reports | LostLink</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="app-container">
+        <aside th:replace="~{fragments/sidebar :: studentSidebar('my-reports')}"></aside>
+
+        <!-- Main Content Area -->
+        <main class="app-main">
+            <header class="top-navbar">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <button type="button" class="mobile-nav-toggle" onclick="document.getElementById('appSidebar').classList.toggle('open')">☰</button>
+                    <div class="page-title-section">
+                        <h1>My Personal Reports</h1>
+                        <p>Track, manage, mark recovered, or withdraw your campus lost and found listings.</p>
+                    </div>
+                </div>
+                <div class="navbar-actions">
+                    <a th:href="@{/items/report-lost}" class="btn btn-warning btn-sm">+ Report Lost</a>
+                    <a th:href="@{/items/report-found}" class="btn btn-success btn-sm">+ Report Found</a>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <!-- Flash Success Notification -->
+                <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+
+                <!-- Smart Match Quick Alert -->
+                <div th:if="${suggestedMatchCount != null and suggestedMatchCount > 0}" class="alert alert-info" style="justify-content: space-between; flex-wrap: wrap;">
+                    <span>✨ <strong>Great news!</strong> Our Smart Matching Engine found <strong th:text="${suggestedMatchCount}">1</strong> potential match(es) for your lost items.</span>
+                    <a th:href="@{/matches}" class="btn btn-primary btn-sm">Review Matches →</a>
+                </div>
+
+                <!-- Stats Overview Row -->
+                <div class="stats-grid">
+                    <div class="stat-card blue">
+                        <div class="stat-icon">📁</div>
+                        <div>
+                            <div class="stat-value" th:text="${reports != null ? reports.size() : 0}">0</div>
+                            <div class="stat-label">Total Reports</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card amber">
+                        <div class="stat-icon">🔍</div>
+                        <div>
+                            <div class="stat-value" th:text="${lostCount ?: 0}">0</div>
+                            <div class="stat-label">Lost Items</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card emerald">
+                        <div class="stat-icon">🎁</div>
+                        <div>
+                            <div class="stat-value" th:text="${foundCount ?: 0}">0</div>
+                            <div class="stat-label">Found Items</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card indigo">
+                        <div class="stat-icon">✅</div>
+                        <div>
+                            <div class="stat-value" th:text="${recoveredCount ?: 0}">0</div>
+                            <div class="stat-label">Recovered</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div th:if="${reports == null or reports.isEmpty()}" class="card" style="text-align: center; padding: 4rem 2rem;">
+                    <div style="font-size: 3.5rem; margin-bottom: 1rem;">📭</div>
+                    <h3>No Reports Found</h3>
+                    <p style="color: var(--text-secondary); max-width: 450px; margin: 0.5rem auto 1.5rem auto;">
+                        You have not submitted any lost or found reports yet. If you have misplaced an item or found someone's belonging, report it below!
+                    </p>
+                    <div style="display: flex; gap: 1rem; justify-content: center;">
+                        <a th:href="@{/items/report-lost}" class="btn btn-warning">Report Lost Item</a>
+                        <a th:href="@{/items/report-found}" class="btn btn-success">Report Found Item</a>
+                    </div>
+                </div>
+
+                <!-- Reports Cards Grid -->
+                <div th:if="${reports != null and !reports.isEmpty()}" class="items-grid">
+                    <div th:each="item : ${reports}" class="item-card">
+                        <!-- Card Photo / Placeholder -->
+                        <div class="item-card-image">
+                            <img th:if="${item.imagePath != null and !#strings.isEmpty(item.imagePath)}"
+                                 th:src="${item.imagePath}" th:alt="${item.itemName}">
+                            <div th:if="${item.imagePath == null or #strings.isEmpty(item.imagePath)}"
+                                 style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
+                                <span style="font-size: 3rem;" th:text="${item.categoryIcon}">📦</span>
+                                <span style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.35rem;" th:text="${item.category}">Category</span>
+                            </div>
+
+                            <!-- Badges -->
+                            <span class="item-badge-pill"
+                                  th:classappend="${item.reportType == 'LOST' ? 'badge-lost' : 'badge-found'}"
+                                  th:text="${item.reportType}">LOST</span>
+                        </div>
+
+                        <!-- Card Body -->
+                        <div class="item-card-body">
+                            <div class="item-card-title" th:text="${item.itemName}">Item Name</div>
+
+                            <div class="item-meta-row">
+                                <span class="meta-chip" th:text="'🏷️ ' + ${item.category}">Electronics</span>
+                                <span class="meta-chip" th:if="${item.colour != null and !#strings.isEmpty(item.colour)}" th:text="'🎨 ' + ${item.colour}">Black</span>
+                                <span class="meta-chip" th:if="${item.location != null}" th:text="'📍 ' + ${item.location}">Library</span>
+                            </div>
+
+                            <p class="item-card-desc" th:text="${item.description}">Item detailed description...</p>
+
+                            <!-- Status Badge -->
+                            <div style="margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between;">
+                                <span style="font-size: 0.78rem; color: var(--text-muted);">Status:</span>
+                                <span class="item-badge-pill"
+                                      th:classappend="${item.status == 'ACTIVE' ? 'badge-strong' : (item.status == 'RECOVERED' ? 'badge-recovered' : 'badge-low')}"
+                                      th:text="${item.status}">ACTIVE</span>
+                            </div>
+
+                            <!-- Actions -->
+                            <div style="display: flex; gap: 0.45rem; margin-top: auto; padding-top: 0.75rem; border-top: 1px solid var(--border-subtle); flex-wrap: wrap;">
+                                <a th:href="@{/items/{id}(id=${item.itemId})}" class="btn btn-outline btn-sm" style="flex: 1;">
+                                    View
+                                </a>
+
+                                <form th:if="${item.status == 'ACTIVE' and item.reportType == 'LOST'}"
+                                      th:action="@{/items/mark-recovered/{id}(id=${item.itemId})}" method="post" style="margin: 0;">
+                                    <button type="submit" class="btn btn-success btn-sm"
+                                            onclick="return confirm('Did you recover this lost item?');" title="Mark recovered">
+                                        ✓ Found
+                                    </button>
+                                </form>
+
+                                <form th:if="${item.status == 'ACTIVE'}"
+                                      th:action="@{/items/withdraw/{id}(id=${item.itemId})}" method="post"
+                                      onsubmit="return confirm('Are you sure you want to withdraw this report?');"
+                                      style="margin: 0;">
+                                    <button type="submit" class="btn btn-danger btn-sm" title="Withdraw report">
+                                        Withdraw
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="item-card-footer">
+                            <span th:text="'Reported on: ' + ${item.reportDate != null ? #temporals.format(item.reportDate, 'dd MMM yyyy') : 'N/A'}">01 Jan 2026</span>
+                            <span th:if="${item.storageLocation != null}" th:text="'Kept at: ' + ${item.storageLocation}" style="color: var(--brand-primary);"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

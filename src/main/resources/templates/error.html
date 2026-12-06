@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error | LostLink</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="auth-wrapper">
+        <div class="auth-card" style="text-align: center; max-width: 500px;">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">⚠️</div>
+            <h2 th:text="${errorTitle ?: 'Notice'}">Application Notice</h2>
+            <p style="color: var(--text-secondary); margin: 1rem 0;" th:text="${errorMessage ?: 'Something unexpected happened.'}"></p>
+            
+            <div th:if="${exceptionType}" style="padding: 0.5rem; background: var(--bg-base); border-radius: var(--radius-sm); font-family: monospace; font-size: 0.8rem; color: var(--accent-rose); margin-bottom: 1.5rem;">
+                Code: <span th:text="${exceptionType}">Exception</span>
+            </div>
+
+            <div style="display: flex; gap: 1rem; justify-content: center;">
+                <a th:href="@{/dashboard}" class="btn btn-primary">Return to Dashboard</a>
+                <a th:href="@{/items/my-reports}" class="btn btn-outline">My Reports</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+

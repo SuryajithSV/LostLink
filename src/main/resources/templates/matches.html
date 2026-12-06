@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Matches | LostLink</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="app-container">
+        <aside th:replace="~{fragments/sidebar :: studentSidebar('matches')}"></aside>
+
+        <main class="app-main">
+            <header class="top-navbar">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <button type="button" class="mobile-nav-toggle" onclick="document.getElementById('appSidebar').classList.toggle('open')">☰</button>
+                    <div class="page-title-section">
+                        <h1>Smart Matching Engine</h1>
+                        <p>Automated multi-attribute correlation between your lost belongings and campus found reports.</p>
+                    </div>
+                </div>
+                <div class="navbar-actions">
+                    <form th:action="@{/matches/scan}" method="post" style="margin: 0;">
+                        <button type="submit" class="btn btn-primary btn-sm">⚡ Run Live Smart Scan</button>
+                    </form>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+
+                <!-- Algorithm Transparency Banner -->
+                <div class="alert alert-info" style="justify-content: space-between; flex-wrap: wrap;">
+                    <div>
+                        🤖 <strong>Weighted Matching Algorithm:</strong> Matches are scored out of 100% using Category (25%), Name &amp; Keyword Similarity (30%), Brand (15%), Colour (10%), Campus Zone Proximity (12%), and Chronological Timeline (8%).
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div th:if="${matches == null or matches.isEmpty()}" class="card" style="text-align: center; padding: 4rem 2rem;">
+                    <div style="font-size: 3.5rem; margin-bottom: 1rem;">✨</div>
+                    <h3>No Active Smart Matches Yet</h3>
+                    <p style="color: var(--text-secondary); max-width: 500px; margin: 0.5rem auto 1.5rem auto;">
+                        When another student or security desk reports a found item matching your lost reports (45%+ confidence), it appears here automatically.
+                    </p>
+                    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+                        <form th:action="@{/matches/scan}" method="post" style="margin: 0;">
+                            <button type="submit" class="btn btn-primary">⚡ Scan Campus Database Now</button>
+                        </form>
+                        <a th:href="@{/items/browse}" class="btn btn-outline">Browse All Found Items</a>
+                    </div>
+                </div>
+
+                <!-- Match Comparison Cards -->
+                <div th:if="${matches != null and !matches.isEmpty()}" style="display: flex; flex-direction: column; gap: 1.5rem;">
+                    <div th:each="m : ${matches}" class="match-card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+                            <div style="display: flex; align-items: center; gap: 0.6rem;">
+                                <span class="item-badge-pill" th:classappend="${m.strengthBadgeClass}" th:text="${m.strengthLabel}">STRONG MATCH</span>
+                                <span class="item-badge-pill"
+                                      th:classappend="${m.matchStatus == 'CLAIMED' ? 'badge-recovered' : 'badge-possible'}"
+                                      th:text="'STATUS: ' + ${m.matchStatus}">SUGGESTED</span>
+                            </div>
+                            <span style="font-size: 0.8rem; color: var(--text-muted);" th:text="'Match ID #' + ${m.matchId}">Match #1</span>
+                        </div>
+
+                        <div class="match-compare-grid">
+                            <!-- Left: Student's Lost Report -->
+                            <div class="match-side-box">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                    <span class="item-badge-pill badge-lost">YOUR LOST REPORT</span>
+                                    <span style="font-size: 0.78rem; color: var(--text-muted);" th:text="'#' + ${m.lostItemId}">#1</span>
+                                </div>
+                                <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem;" th:text="${m.lostItemName}">Lost Item</h3>
+                                <div class="item-meta-row">
+                                    <span class="meta-chip" th:text="'🏷️ ' + ${m.lostItemCategory}">Category</span>
+                                    <span class="meta-chip" th:if="${m.lostItemBrand != null}" th:text="'🏭 ' + ${m.lostItemBrand}">Brand</span>
+                                    <span class="meta-chip" th:if="${m.lostItemColour != null}" th:text="'🎨 ' + ${m.lostItemColour}">Colour</span>
+                                </div>
+                                <div style="font-size: 0.82rem; color: var(--text-secondary);">
+                                    <div>📍 Lost at: <strong th:text="${m.lostItemLocation}">Location</strong></div>
+                                    <div th:if="${m.lostItemDate != null}">📅 Date: <strong th:text="${#temporals.format(m.lostItemDate, 'dd MMM yyyy')}">Date</strong></div>
+                                </div>
+                            </div>
+
+                            <!-- Center: Confidence Score & Factor Breakdown -->
+                            <div class="match-score-center">
+                                <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); font-weight: 700;">Match Confidence</div>
+                                <div class="match-score-number" th:text="${m.matchScore} + '%'">92%</div>
+                                <div class="match-bar-container" style="margin: 0.65rem 0;">
+                                    <div class="match-bar-fill" th:classappend="${m.barFillClass}" th:style="'width:' + ${m.matchScore} + '%'"></div>
+                                </div>
+                                <div style="font-size: 0.75rem; color: var(--text-secondary);">
+                                    Verified factors correlated automatically
+                                </div>
+                            </div>
+
+                            <!-- Right: Candidate Found Item -->
+                            <div class="match-side-box" style="border-color: rgba(16, 185, 129, 0.3);">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                    <span class="item-badge-pill badge-found">CAMPUS FOUND REPORT</span>
+                                    <span style="font-size: 0.78rem; color: var(--text-muted);" th:text="'#' + ${m.foundItemId}">#4</span>
+                                </div>
+                                <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem;" th:text="${m.foundItemName}">Found Item</h3>
+                                <div class="item-meta-row">
+                                    <span class="meta-chip" th:text="'🏷️ ' + ${m.foundItemCategory}">Category</span>
+                                    <span class="meta-chip" th:if="${m.foundItemBrand != null}" th:text="'🏭 ' + ${m.foundItemBrand}">Brand</span>
+                                    <span class="meta-chip" th:if="${m.foundItemColour != null}" th:text="'🎨 ' + ${m.foundItemColour}">Colour</span>
+                                </div>
+                                <div style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                                    <div>📍 Found at: <strong th:text="${m.foundItemLocation}">Location</strong></div>
+                                    <div th:if="${m.foundItemStorageLocation != null}">🏛️ Custody: <strong style="color: var(--brand-primary);" th:text="${m.foundItemStorageLocation}">Desk</strong></div>
+                                </div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted); font-style: italic;" th:text="${m.foundItemMaskedDescription}">
+                                    Masked details...
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Reasons & Action Row -->
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle); flex-wrap: wrap; gap: 1rem;">
+                            <div class="reason-chips" style="margin-top: 0;">
+                                <span th:each="reason : ${m.matchReasons}" class="reason-chip" th:text="'✓ ' + ${reason}">Reason</span>
+                            </div>
+
+                            <div style="display: flex; gap: 0.65rem; align-items: center;">
+                                <a th:href="@{/items/{id}(id=${m.foundItemId})}" class="btn btn-outline btn-sm">Inspect Item</a>
+                                <a th:if="${m.matchStatus == 'SUGGESTED' and m.foundItemStatus == 'ACTIVE'}"
+                                   th:href="@{/claims/submit(foundItemId=${m.foundItemId}, matchId=${m.matchId})}"
+                                   class="btn btn-success btn-sm">
+                                    ✓ Claim This Match
+                                </a>
+                                <a th:if="${m.matchStatus == 'CLAIMED'}" th:href="@{/claims/my-claims}" class="btn btn-primary btn-sm">
+                                    View Claim Status →
+                                </a>
+                                <form th:if="${m.matchStatus == 'SUGGESTED'}"
+                                      th:action="@{/matches/dismiss/{id}(id=${m.matchId})}" method="post" style="margin: 0;">
+                                    <button type="submit" class="btn btn-outline btn-sm"
+                                            onclick="return confirm('Dismiss this suggested match?');">
+                                        ✕ Not Mine
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

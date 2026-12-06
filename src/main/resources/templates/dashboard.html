@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard | LostLink</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="app-container">
+        <aside th:replace="~{fragments/sidebar :: studentSidebar('dashboard')}"></aside>
+
+        <!-- Main Content Area -->
+        <main class="app-main">
+            <header class="top-navbar">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <button type="button" class="mobile-nav-toggle" onclick="document.getElementById('appSidebar').classList.toggle('open')">☰</button>
+                    <div class="page-title-section">
+                        <h1 th:text="'Welcome back, ' + ${user?.name ?: 'Student'}">Welcome</h1>
+                        <p>Campus Lost &amp; Found Command Center — Real-time tracking &amp; automated smart matching.</p>
+                    </div>
+                </div>
+                <div class="navbar-actions">
+                    <a th:href="@{/items/report-lost}" class="btn btn-warning btn-sm">+ Report Lost</a>
+                    <a th:href="@{/items/report-found}" class="btn btn-success btn-sm">+ Report Found</a>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <!-- KPI Highlights -->
+                <div class="stats-grid">
+                    <div class="stat-card amber">
+                        <div class="stat-icon">🔍</div>
+                        <div>
+                            <div class="stat-value" th:text="${activeLost}">0</div>
+                            <div class="stat-label">Active Lost Items</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card emerald">
+                        <div class="stat-icon">✨</div>
+                        <div>
+                            <div class="stat-value" th:text="${suggestedMatchCount ?: 0}">0</div>
+                            <div class="stat-label">Smart Matches Found</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card blue">
+                        <div class="stat-icon">🎁</div>
+                        <div>
+                            <div class="stat-value" th:text="${activeFound}">0</div>
+                            <div class="stat-label">Found Reports Posted</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card indigo">
+                        <div class="stat-icon">📋</div>
+                        <div>
+                            <div class="stat-value" th:text="${totalClaims}">0</div>
+                            <div class="stat-label">Claims Submitted</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card emerald">
+                        <div class="stat-icon">✅</div>
+                        <div>
+                            <div class="stat-value" th:text="${recovered}">0</div>
+                            <div class="stat-label">Items Recovered</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Smart Match Spotlight Banner -->
+                <div th:if="${myMatches != null and !myMatches.isEmpty()}" class="card" style="margin-bottom: 2rem; border-color: rgba(16, 185, 129, 0.35); background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(20, 29, 46, 0.96));">
+                    <div class="card-header" style="border-bottom-color: rgba(16, 185, 129, 0.2);">
+                        <span class="card-title">✨ Smart Match Recommendations For You</span>
+                        <a th:href="@{/matches}" style="color: #34d399; text-decoration: none; font-size: 0.85rem; font-weight: 600;">Explore All Matches →</a>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1rem;">
+                        <div th:each="m, iter : ${myMatches}" th:if="${iter.index < 2}"
+                             style="background: var(--bg-base); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                <span class="item-badge-pill" th:classappend="${m.strengthBadgeClass}" th:text="${m.matchScore} + '% MATCH'">92% MATCH</span>
+                                <span style="font-size: 0.78rem; color: var(--text-muted);" th:text="${m.foundItemLocation}">Location</span>
+                            </div>
+                            <div style="font-weight: 700; font-size: 1rem; margin-bottom: 0.25rem;" th:text="${m.foundItemName}">Found Item</div>
+                            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
+                                Matches your lost <strong th:text="${m.lostItemName}">Item</strong>
+                            </div>
+                            <div class="match-bar-container" style="margin: 0.35rem 0 0.85rem 0;">
+                                <div class="match-bar-fill" th:classappend="${m.barFillClass}" th:style="'width:' + ${m.matchScore} + '%'"></div>
+                            </div>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <a th:href="@{/matches}" class="btn btn-outline btn-sm" style="flex: 1;">Compare</a>
+                                <a th:if="${m.matchStatus == 'SUGGESTED' and m.foundItemStatus == 'ACTIVE'}"
+                                   th:href="@{/claims/submit(foundItemId=${m.foundItemId}, matchId=${m.matchId})}"
+                                   class="btn btn-success btn-sm" style="flex: 1;">Claim Now</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Action Banners -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                    <div class="card" style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(20, 29, 46, 0.9)); border: 1px solid rgba(245, 158, 11, 0.3);">
+                        <div style="font-size: 1.35rem; font-weight: 700; margin-bottom: 0.5rem;">🔍 Misplaced Something?</div>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem;">
+                            Report your missing earphones, calculator, wallet, or ID card. Our smart matching engine checks found items automatically.
+                        </p>
+                        <a th:href="@{/items/report-lost}" class="btn btn-warning">Report Lost Item</a>
+                    </div>
+
+                    <div class="card" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(20, 29, 46, 0.9)); border: 1px solid rgba(16, 185, 129, 0.3);">
+                        <div style="font-size: 1.35rem; font-weight: 700; margin-bottom: 0.5rem;">🎁 Found a Belonging?</div>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem;">
+                            Submit a report with location and storage custody details. Sensitive identifiers are masked publicly to prevent fraudulent claims.
+                        </p>
+                        <a th:href="@{/items/report-found}" class="btn btn-success">Report Found Item</a>
+                    </div>
+                </div>
+
+                <!-- Recent My Reports Preview -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">📁 Recent Reports Submitted By You</span>
+                        <a th:href="@{/items/my-reports}" style="color: var(--brand-primary); text-decoration: none; font-size: 0.85rem; font-weight: 600;">View All My Reports →</a>
+                    </div>
+
+                    <div th:if="${myReports == null or myReports.isEmpty()}" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                        You have not reported any items yet.
+                    </div>
+
+                    <div th:if="${myReports != null and !myReports.isEmpty()}" class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Item</th>
+                                    <th>Category</th>
+                                    <th>Location</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="item, iter : ${myReports}" th:if="${iter.index < 5}">
+                                    <td>
+                                        <span class="item-badge-pill"
+                                              th:classappend="${item.reportType == 'LOST' ? 'badge-lost' : 'badge-found'}"
+                                              th:text="${item.reportType}">LOST</span>
+                                    </td>
+                                    <td style="font-weight: 600;" th:text="${item.itemName}">Item</td>
+                                    <td><span class="meta-chip" th:text="${item.category}">Category</span></td>
+                                    <td th:text="${item.location}">Location</td>
+                                    <td th:text="${item.reportDate != null ? #temporals.format(item.reportDate, 'dd MMM yyyy') : 'N/A'}">Date</td>
+                                    <td>
+                                        <span class="item-badge-pill"
+                                              th:classappend="${item.status == 'ACTIVE' ? 'badge-strong' : (item.status == 'RECOVERED' ? 'badge-recovered' : 'badge-low')}"
+                                              th:text="${item.status}">ACTIVE</span>
+                                    </td>
+                                    <td>
+                                        <a th:href="@{/items/{id}(id=${item.itemId})}" class="btn btn-outline btn-sm">View</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

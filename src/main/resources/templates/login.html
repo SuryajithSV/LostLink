@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | LostLink Campus Platform</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="brand-icon" style="margin: 0 auto 0.75rem auto; width: 48px; height: 48px; font-size: 1.5rem;">L</div>
+                <h2>LostLink</h2>
+                <p>Lost something? Find your way back to it.</p>
+            </div>
+
+            <!-- Flash Error Message -->
+            <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+            <!-- Flash Success Message -->
+            <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+
+            <form th:action="@{/login}" method="post">
+                <div class="form-group">
+                    <label class="form-label" for="email">Campus Email</label>
+                    <input type="email" id="email" name="email" class="form-control" placeholder="suryajith@lostlink.edu" required autofocus>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="password">Password</label>
+                    <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 0.85rem;">
+                    Sign In to Portal
+                </button>
+            </form>
+
+            <div style="margin-top: 1.5rem; text-align: center; font-size: 0.88rem; color: var(--text-secondary);">
+                New student on campus?
+                <a th:href="@{/register}" style="color: var(--brand-primary); text-decoration: none; font-weight: 600;">Create Account</a>
+            </div>
+
+            <!-- Quick Demo Credentials (1-Click Fill) -->
+            <div style="margin-top: 1.75rem; padding: 1rem; background-color: var(--bg-base); border-radius: var(--radius-md); border: 1px dashed var(--border-subtle); font-size: 0.78rem; color: var(--text-muted);">
+                <div style="font-weight: 600; color: var(--text-secondary); margin-bottom: 0.35rem;">Quick Demo Access (Click to Autofill):</div>
+                <div class="demo-pill-grid">
+                    <button type="button" class="demo-pill-btn" onclick="fillDemo('suryajith@lostlink.edu', 'student123')">
+                        👤 <strong>Suryajith S V</strong><br><span>25011102101</span>
+                    </button>
+                    <button type="button" class="demo-pill-btn" onclick="fillDemo('sham@lostlink.edu', 'student123')">
+                        👤 <strong>Sham Nithish T</strong><br><span>25011102104</span>
+                    </button>
+                    <button type="button" class="demo-pill-btn" onclick="fillDemo('nitin@lostlink.edu', 'student123')">
+                        👤 <strong>Nitin K Y</strong><br><span>25011102103</span>
+                    </button>
+                    <button type="button" class="demo-pill-btn" onclick="fillDemo('admin@lostlink.edu', 'admin123')">
+                        🛡️ <strong>Campus Admin</strong><br><span>Verification Portal</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function fillDemo(email, pass) {
+            document.getElementById('email').value = email;
+            document.getElementById('password').value = pass;
+        }
+    </script>
+</body>
+</html>

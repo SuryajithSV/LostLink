@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Claims | LostLink</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="app-container">
+        <aside th:replace="~{fragments/sidebar :: studentSidebar('my-claims')}"></aside>
+
+        <!-- Main Content Area -->
+        <main class="app-main">
+            <header class="top-navbar">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <button type="button" class="mobile-nav-toggle" onclick="document.getElementById('appSidebar').classList.toggle('open')">☰</button>
+                    <div class="page-title-section">
+                        <h1>My Ownership Claims</h1>
+                        <p>Track verification status and access your Digital Security Pickup Passes.</p>
+                    </div>
+                </div>
+                <div class="navbar-actions">
+                    <a th:href="@{/matches}" class="btn btn-outline btn-sm">✨ Smart Matches</a>
+                    <a th:href="@{/items/browse}" class="btn btn-primary btn-sm">Browse Catalog</a>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+
+                <!-- Digital Security Pickup Pass Cards for Approved Claims -->
+                <div th:if="${claims != null}">
+                    <div th:each="c : ${claims}" th:if="${c.approved}" class="pickup-pass-card">
+                        <div>
+                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
+                                <span class="item-badge-pill badge-strong">✓ VERIFIED PICKUP PASS</span>
+                                <span style="font-size: 0.8rem; color: var(--text-secondary);" th:text="'Claim #' + ${c.claimId}">#1</span>
+                            </div>
+                            <h3 style="font-size: 1.2rem; margin-bottom: 0.25rem;" th:text="${c.foundItemName}">Item Name</h3>
+                            <div style="font-size: 0.88rem; color: var(--text-secondary);">
+                                🏛️ <strong>Collect From:</strong>
+                                <span style="color: var(--text-primary); font-weight: 600;"
+                                      th:text="${c.foundItemStorageLocation ?: c.foundItemLocation}">Campus Security Desk</span>
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                                Present your physical Student ID Card along with this Pickup Code to collect your belonging.
+                            </div>
+                        </div>
+                        <div class="pickup-code-box">
+                            <div style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary);">Handover Code</div>
+                            <div class="pickup-code-value" th:text="${c.pickupCode}">LL-1234</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div th:if="${claims == null or claims.isEmpty()}" class="card" style="text-align: center; padding: 4rem 2rem;">
+                    <div style="font-size: 3.5rem; margin-bottom: 1rem;">📋</div>
+                    <h3>No Submitted Claims</h3>
+                    <p style="color: var(--text-secondary); max-width: 450px; margin: 0.5rem auto 1.5rem auto;">
+                        You have not claimed any found items yet. If you see your belongings in Browse Items or Smart Matches, submit an ownership claim to initiate recovery.
+                    </p>
+                    <div style="display: flex; gap: 1rem; justify-content: center;">
+                        <a th:href="@{/matches}" class="btn btn-success">✨ Check Smart Matches</a>
+                        <a th:href="@{/items/browse}" class="btn btn-primary">Browse Campus Items</a>
+                    </div>
+                </div>
+
+                <!-- Claims Table / List -->
+                <div th:if="${claims != null and !claims.isEmpty()}" class="card">
+                    <div class="card-header">
+                        <span class="card-title">Claim Verification History</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Claim ID</th>
+                                    <th>Claimed Item</th>
+                                    <th>Category</th>
+                                    <th>Proof Submitted</th>
+                                    <th>Date Submitted</th>
+                                    <th>Status</th>
+                                    <th>Admin Feedback / Code</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c : ${claims}">
+                                    <td><strong th:text="'#' + ${c.claimId}">#1</strong></td>
+                                    <td>
+                                        <div style="font-weight: 600;" th:text="${c.foundItemName}">Item Name</div>
+                                        <div style="font-size: 0.78rem; color: var(--text-muted);" th:text="'Location: ' + ${c.foundItemLocation}">Location</div>
+                                    </td>
+                                    <td><span class="meta-chip" th:text="${c.foundItemCategory}">Category</span></td>
+                                    <td style="max-width: 250px;">
+                                        <div style="font-size: 0.85rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                                             th:text="${c.proofDescription}" th:title="${c.proofDescription}">Proof text</div>
+                                    </td>
+                                    <td th:text="${c.createdAt != null ? #temporals.format(c.createdAt, 'dd MMM yyyy, HH:mm') : 'N/A'}">Date</td>
+                                    <td>
+                                        <span class="item-badge-pill"
+                                              th:classappend="${c.status == 'APPROVED' ? 'badge-strong' : (c.status == 'PENDING' ? 'badge-possible' : 'badge-low')}"
+                                              th:text="${c.status}">PENDING</span>
+                                    </td>
+                                    <td>
+                                        <div th:if="${c.approved}" style="font-size: 0.8rem; font-weight: 700; color: #34d399;" th:text="'Code: ' + ${c.pickupCode}"></div>
+                                        <div th:if="${c.reviewComments != null}" style="font-size: 0.83rem; color: var(--brand-primary);" th:text="${c.reviewComments}">Comments</div>
+                                        <div th:if="${c.reviewComments == null and !c.approved}" style="font-size: 0.8rem; color: var(--text-muted); font-style: italic;">In FIFO Queue</div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

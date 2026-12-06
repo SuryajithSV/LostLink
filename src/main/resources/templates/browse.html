@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browse Items | LostLink</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="app-container">
+        <aside th:replace="~{fragments/sidebar :: studentSidebar('browse')}"></aside>
+
+        <!-- Main Content Area -->
+        <main class="app-main">
+            <header class="top-navbar">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <button type="button" class="mobile-nav-toggle" onclick="document.getElementById('appSidebar').classList.toggle('open')">☰</button>
+                    <div class="page-title-section">
+                        <h1>Browse Campus Reports</h1>
+                        <p>Search, filter, and sort active lost and found belongings across all campus zones.</p>
+                    </div>
+                </div>
+                <div class="navbar-actions">
+                    <a th:href="@{/items/report-lost}" class="btn btn-warning btn-sm">+ Report Lost</a>
+                    <a th:href="@{/items/report-found}" class="btn btn-success btn-sm">+ Report Found</a>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <!-- Search & Filters Card -->
+                <div class="card" style="margin-bottom: 2rem;">
+                    <form th:action="@{/items/browse}" method="get">
+                        <input type="hidden" name="sortBy" th:value="${sortBy}">
+                        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto auto; gap: 0.85rem; align-items: end;">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label" for="keyword">Search Keywords</label>
+                                <input type="text" id="keyword" name="keyword" th:value="${keyword}"
+                                       class="form-control" placeholder="Search by name, brand, or details...">
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label" for="category">Category</label>
+                                <select id="category" name="category" class="form-select">
+                                    <option value="ALL">All Categories</option>
+                                    <option value="Electronics" th:selected="${category == 'Electronics'}">Electronics</option>
+                                    <option value="ID Cards" th:selected="${category == 'ID Cards'}">ID Cards</option>
+                                    <option value="ID Card & Documents" th:selected="${category == 'ID Card & Documents'}">ID &amp; Documents</option>
+                                    <option value="Wallet & Purse" th:selected="${category == 'Wallet & Purse'}">Wallet &amp; Purse</option>
+                                    <option value="Keys" th:selected="${category == 'Keys'}">Keys</option>
+                                    <option value="Books & Stationery" th:selected="${category == 'Books & Stationery'}">Books &amp; Stationery</option>
+                                    <option value="Bottles & Tumblers" th:selected="${category == 'Bottles & Tumblers'}">Bottles</option>
+                                    <option value="Clothing & Accessories" th:selected="${category == 'Clothing & Accessories'}">Clothing &amp; Bags</option>
+                                    <option value="Other" th:selected="${category == 'Other'}">Other</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label" for="reportType">Report Type</label>
+                                <select id="reportType" name="reportType" class="form-select">
+                                    <option value="ALL">All Reports</option>
+                                    <option value="LOST" th:selected="${reportType == 'LOST'}">Lost Only</option>
+                                    <option value="FOUND" th:selected="${reportType == 'FOUND'}">Found Only</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label" for="location">Location</label>
+                                <input type="text" id="location" name="location" th:value="${location}"
+                                       class="form-control" placeholder="e.g. Library, Lab...">
+                            </div>
+
+                            <div>
+                                <button type="submit" class="btn btn-primary" style="height: 44px;">
+                                    Filter
+                                </button>
+                            </div>
+
+                            <div>
+                                <a th:href="@{/items/browse}" class="btn btn-outline" style="height: 44px;">
+                                    Reset
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Results Header with Sorting Controls -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem;">
+                    <h3 style="font-size: 1.15rem; font-weight: 600; margin: 0;">
+                        Active Campus Listings (<span th:text="${items != null ? items.size() : 0}">0</span>)
+                    </h3>
+
+                    <!-- Dual Sorting Controls (Comparable vs Comparator) -->
+                    <div style="display: flex; align-items: center; gap: 0.5rem; background: var(--bg-surface); padding: 0.35rem 0.65rem; border-radius: 8px; border: 1px solid var(--border-subtle);">
+                        <span style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600;">Sort By:</span>
+                        <a th:href="@{/items/browse(keyword=${keyword}, category=${category}, reportType=${reportType}, location=${location}, sortBy='date')}"
+                           th:class="'btn btn-sm ' + (${sortBy == null or sortBy == 'date'} ? 'btn-primary' : 'btn-outline')"
+                           style="padding: 0.25rem 0.75rem; font-size: 0.82rem; text-decoration: none;">
+                            📅 Date (Comparable)
+                        </a>
+                        <a th:href="@{/items/browse(keyword=${keyword}, category=${category}, reportType=${reportType}, location=${location}, sortBy='name')}"
+                           th:class="'btn btn-sm ' + (${sortBy == 'name'} ? 'btn-primary' : 'btn-outline')"
+                           style="padding: 0.25rem 0.75rem; font-size: 0.82rem; text-decoration: none;">
+                            🔤 Name (Comparator)
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div th:if="${items == null or items.isEmpty()}" class="card" style="text-align: center; padding: 4rem 2rem;">
+                    <div style="font-size: 3.5rem; margin-bottom: 1rem;">🔍</div>
+                    <h3>No Matching Items Found</h3>
+                    <p style="color: var(--text-secondary); max-width: 450px; margin: 0.5rem auto 1.5rem auto;">
+                        No listings match your search criteria. Try removing filters or search with different keywords.
+                    </p>
+                    <a th:href="@{/items/browse}" class="btn btn-outline">Reset Filters</a>
+                </div>
+
+                <!-- Items Grid -->
+                <div th:if="${items != null and !items.isEmpty()}" class="items-grid">
+                    <div th:each="item : ${items}" class="item-card">
+                        <div class="item-card-image">
+                            <img th:if="${item.imagePath != null and !#strings.isEmpty(item.imagePath)}"
+                                 th:src="${item.imagePath}" th:alt="${item.itemName}">
+                            <div th:if="${item.imagePath == null or #strings.isEmpty(item.imagePath)}"
+                                 style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
+                                <span style="font-size: 3rem;" th:text="${item.categoryIcon}">📦</span>
+                                <span style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.35rem;" th:text="${item.category}">Category</span>
+                            </div>
+
+                            <span class="item-badge-pill"
+                                  th:classappend="${item.reportType == 'LOST' ? 'badge-lost' : 'badge-found'}"
+                                  th:text="${item.displayBadge}">LOST</span>
+                        </div>
+
+                        <div class="item-card-body">
+                            <div class="item-card-title" th:text="${item.itemName}">Item Name</div>
+
+                            <div class="item-meta-row">
+                                <span class="meta-chip" th:text="'🏷️ ' + ${item.category}">Category</span>
+                                <span class="meta-chip" th:if="${item.colour != null and !#strings.isEmpty(item.colour)}" th:text="'🎨 ' + ${item.colour}">Colour</span>
+                                <span class="meta-chip" th:if="${item.location != null}" th:text="'📍 ' + ${item.location}">Location</span>
+                            </div>
+
+                            <!-- Dynamic Method Dispatch: item.publicDescription masks Found items automatically -->
+                            <p class="item-card-desc" th:text="${item.publicDescription}">Description...</p>
+
+                            <div style="display: flex; gap: 0.5rem; margin-top: auto; padding-top: 0.75rem; border-top: 1px solid var(--border-subtle);">
+                                <a th:href="@{/items/{id}(id=${item.itemId})}" class="btn btn-outline btn-sm" style="flex: 1;">
+                                    View Details
+                                </a>
+
+                                <a th:if="${item.claimable and item.userId != user?.userId}"
+                                   th:href="@{/claims/submit(foundItemId=${item.itemId})}"
+                                   class="btn btn-primary btn-sm" style="flex: 1;">
+                                    Claim Item
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="item-card-footer">
+                            <span th:text="'Reported: ' + ${item.reportDate != null ? #temporals.format(item.reportDate, 'dd MMM yyyy') : 'N/A'}">Date</span>
+                            <span th:if="${item.storageLocation != null}" th:text="'🏛️ ' + ${item.storageLocation}" style="color: var(--brand-primary);">Storage</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

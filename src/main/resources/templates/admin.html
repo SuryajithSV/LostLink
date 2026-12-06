@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | LostLink</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside id="appSidebar" class="app-sidebar">
+            <div class="brand-header">
+                <div class="brand-icon" style="background: linear-gradient(135deg, #ef4444, #f97316);">🛡️</div>
+                <div>
+                    <div class="brand-title">LostLink</div>
+                    <div class="brand-tagline" style="color: #ef4444;">Admin Portal</div>
+                </div>
+            </div>
+
+            <ul class="nav-menu">
+                <li class="nav-item"><a th:href="@{/admin}" class="active">📊 Overview &amp; Verification</a></li>
+                <li class="nav-item"><a th:href="@{/items/browse}">🧭 Public Browse</a></li>
+            </ul>
+
+            <div class="user-profile-snippet">
+                <div class="user-info">
+                    <span class="user-name" th:text="${user?.name ?: 'Administrator'}">Administrator</span>
+                    <span class="user-role-badge" style="color: #ef4444;">ROLE_ADMIN</span>
+                </div>
+                <form th:action="@{/logout}" method="post" style="margin: 0;">
+                    <button type="submit" class="btn btn-outline btn-sm">Logout</button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="app-main">
+            <header class="top-navbar">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <button type="button" class="mobile-nav-toggle" onclick="document.getElementById('appSidebar').classList.toggle('open')">☰</button>
+                    <div class="page-title-section">
+                        <h1>Campus Administrator Dashboard</h1>
+                        <p>FIFO verification queue, smart match monitoring, and handover audit control.</p>
+                    </div>
+                </div>
+                <div class="navbar-actions">
+                    <form th:action="@{/admin/run-matching}" method="post" style="margin: 0;">
+                        <button type="submit" class="btn btn-primary btn-sm">⚡ Run Global Smart Scan</button>
+                    </form>
+                    <span class="item-badge-pill badge-strong">SYSTEM SECURE</span>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+                <!-- Statistics Grid -->
+                <div class="stats-grid">
+                    <div class="stat-card blue">
+                        <div class="stat-icon">👥</div>
+                        <div>
+                            <div class="stat-value" th:text="${stats.totalUsers}">0</div>
+                            <div class="stat-label">Registered Users</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card amber">
+                        <div class="stat-icon">🔍</div>
+                        <div>
+                            <div class="stat-value" th:text="${stats.totalLost}">0</div>
+                            <div class="stat-label">Lost Reports</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card emerald">
+                        <div class="stat-icon">🎁</div>
+                        <div>
+                            <div class="stat-value" th:text="${stats.totalFound}">0</div>
+                            <div class="stat-label">Found Reports</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card blue">
+                        <div class="stat-icon">✨</div>
+                        <div>
+                            <div class="stat-value" th:text="${stats.activeMatches}">0</div>
+                            <div class="stat-label">Active Smart Matches</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card indigo">
+                        <div class="stat-icon">⏳</div>
+                        <div>
+                            <div class="stat-value" th:text="${stats.pendingClaims}">0</div>
+                            <div class="stat-label">Pending Claims</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card emerald">
+                        <div class="stat-icon">✅</div>
+                        <div>
+                            <div class="stat-value" th:text="${stats.totalRecovered}">0</div>
+                            <div class="stat-label">Recovered Belongings</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Category Frequency Distribution (Collections HashMap Demonstration) -->
+                <div class="card" style="margin-bottom: 1.75rem;">
+                    <div class="card-header">
+                        <span class="card-title">📊 Category Distribution (In-Memory HashMap Analytics)</span>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                        <div th:each="entry : ${stats.categoryDistribution}"
+                             style="background: var(--bg-elevated); padding: 0.5rem 1rem; border-radius: var(--radius-md); font-size: 0.88rem; display: flex; align-items: center; gap: 0.5rem;">
+                            <span th:text="${entry.key}">Category</span>
+                            <span style="background: var(--brand-primary); color: #000; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: var(--radius-full); font-size: 0.75rem;"
+                                  th:text="${entry.value}">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Section Tabs -->
+                <div class="tab-bar">
+                    <button type="button" class="tab-btn active" onclick="switchAdminTab('claimsTab', this)">
+                        ⏳ FIFO Claims Queue (<span th:text="${pendingClaims != null ? pendingClaims.size() : 0}">0</span>)
+                    </button>
+                    <button type="button" class="tab-btn" onclick="switchAdminTab('matchesTab', this)">
+                        ✨ Smart Matches (<span th:text="${allMatches != null ? allMatches.size() : 0}">0</span>)
+                    </button>
+                    <button type="button" class="tab-btn" onclick="switchAdminTab('reportsTab', this)">
+                        📦 Campus Reports (<span th:text="${allReports != null ? allReports.size() : 0}">0</span>)
+                    </button>
+                    <button type="button" class="tab-btn" onclick="switchAdminTab('historyTab', this)">
+                        ✅ Recovery Audit Log (<span th:text="${recoveryHistory != null ? recoveryHistory.size() : 0}">0</span>)
+                    </button>
+                    <button type="button" class="tab-btn" onclick="switchAdminTab('usersTab', this)">
+                        👥 Campus Users (<span th:text="${allUsers != null ? allUsers.size() : 0}">0</span>)
+                    </button>
+                </div>
+
+                <!-- TAB 1: Pending Claims Queue (FIFO Collections LinkedList) -->
+                <div id="claimsTab" class="admin-tab-panel card">
+                    <div class="card-header">
+                        <span class="card-title">Pending Claims Queue (FIFO LinkedList Review)</span>
+                        <span class="item-badge-pill badge-possible"
+                              th:text="${pendingClaims != null ? pendingClaims.size() + ' Pending' : '0 Pending'}">0 Pending</span>
+                    </div>
+
+                    <div th:if="${pendingClaims == null or pendingClaims.isEmpty()}" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                        ✨ No pending ownership claims requiring review right now.
+                    </div>
+
+                    <div th:if="${pendingClaims != null and !pendingClaims.isEmpty()}" class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Claim ID</th>
+                                    <th>Claimant</th>
+                                    <th>Target Found Item</th>
+                                    <th>Submitted Proof</th>
+                                    <th>Submitted At</th>
+                                    <th>Verification Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c : ${pendingClaims}">
+                                    <td><strong th:text="'#' + ${c.claimId}">#1</strong></td>
+                                    <td>
+                                        <div style="font-weight: 600;" th:text="${c.claimantName}">Student</div>
+                                        <div style="font-size: 0.78rem; color: var(--text-muted);" th:text="${c.claimantEmail}">email</div>
+                                        <div th:if="${c.claimantPhone != null}" style="font-size: 0.76rem; color: var(--text-secondary);" th:text="'📞 ' + ${c.claimantPhone}">phone</div>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight: 600;" th:text="${c.foundItemName}">Item</div>
+                                        <div style="font-size: 0.78rem; color: var(--text-muted);" th:text="'Found: ' + ${c.foundItemLocation}">Loc</div>
+                                        <div th:if="${c.foundItemStorageLocation != null}" style="font-size: 0.78rem; color: var(--brand-primary);" th:text="'🏛️ ' + ${c.foundItemStorageLocation}">Custody</div>
+                                    </td>
+                                    <td style="max-width: 280px;">
+                                        <div style="background: var(--bg-base); padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); font-size: 0.85rem;"
+                                             th:text="${c.proofDescription}">Proof text</div>
+                                    </td>
+                                    <td th:text="${c.createdAt != null ? #temporals.format(c.createdAt, 'dd MMM, HH:mm') : 'N/A'}">Date</td>
+                                    <td style="min-width: 220px;">
+                                        <input type="text" th:id="'comment-' + ${c.claimId}" class="form-control"
+                                               placeholder="Optional verification note..."
+                                               style="padding: 0.4rem 0.65rem; font-size: 0.8rem; margin-bottom: 0.5rem;">
+                                        <div style="display: flex; gap: 0.4rem;">
+                                            <form th:action="@{/admin/claims/approve}" method="post" style="flex: 1; margin: 0;"
+                                                  th:onsubmit="'return submitClaimDecision(this, ' + ${c.claimId} + ', \'Verified via student ID and physical proof.\')'">
+                                                <input type="hidden" name="claimId" th:value="${c.claimId}">
+                                                <input type="hidden" name="comments" value="">
+                                                <button type="submit" class="btn btn-success btn-sm" style="width: 100%;">
+                                                    ✓ Approve
+                                                </button>
+                                            </form>
+
+                                            <form th:action="@{/admin/claims/reject}" method="post" style="flex: 1; margin: 0;"
+                                                  th:onsubmit="'return submitClaimDecision(this, ' + ${c.claimId} + ', \'Proof did not match physical item.\')'">
+                                                <input type="hidden" name="claimId" th:value="${c.claimId}">
+                                                <input type="hidden" name="comments" value="">
+                                                <button type="submit" class="btn btn-danger btn-sm" style="width: 100%;">
+                                                    ✕ Reject
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 2: Smart Matches Overview -->
+                <div id="matchesTab" class="admin-tab-panel card" style="display: none;">
+                    <div class="card-header">
+                        <span class="card-title">Automated Smart Matches (Weighted Scoring Engine)</span>
+                    </div>
+                    <div th:if="${allMatches == null or allMatches.isEmpty()}" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                        No smart matches recorded yet. Click "Run Global Smart Scan" above to analyze active items.
+                    </div>
+                    <div th:if="${allMatches != null and !allMatches.isEmpty()}" class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Match</th>
+                                    <th>Confidence</th>
+                                    <th>Lost Report (Owner)</th>
+                                    <th>Found Report (Finder / Custody)</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="m : ${allMatches}">
+                                    <td><strong th:text="'#' + ${m.matchId}">#1</strong></td>
+                                    <td>
+                                        <span class="item-badge-pill" th:classappend="${m.strengthBadgeClass}" th:text="${m.matchScore} + '%'">92%</span>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight: 600;" th:text="${m.lostItemName}">Lost Item</div>
+                                        <div style="font-size: 0.78rem; color: var(--text-muted);" th:text="${m.lostUserName} + ' • ' + ${m.lostItemLocation}">User</div>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight: 600;" th:text="${m.foundItemName}">Found Item</div>
+                                        <div style="font-size: 0.78rem; color: var(--text-muted);" th:text="${m.foundUserName} + ' • ' + ${m.foundItemStorageLocation}">Custody</div>
+                                    </td>
+                                    <td>
+                                        <span class="item-badge-pill"
+                                              th:classappend="${m.matchStatus == 'CLAIMED' ? 'badge-recovered' : (m.matchStatus == 'SUGGESTED' ? 'badge-strong' : 'badge-low')}"
+                                              th:text="${m.matchStatus}">SUGGESTED</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 3: All Campus Reports Moderation -->
+                <div id="reportsTab" class="admin-tab-panel card" style="display: none;">
+                    <div class="card-header">
+                        <span class="card-title">All Campus Reports Moderation</span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Type</th>
+                                    <th>Item Name</th>
+                                    <th>Category</th>
+                                    <th>Location</th>
+                                    <th>Status</th>
+                                    <th>Reported By</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="item : ${allReports}">
+                                    <td th:text="'#' + ${item.itemId}">#1</td>
+                                    <td>
+                                        <span class="item-badge-pill"
+                                              th:classappend="${item.reportType == 'LOST' ? 'badge-lost' : 'badge-found'}"
+                                              th:text="${item.reportType}">LOST</span>
+                                    </td>
+                                    <td style="font-weight: 600;" th:text="${item.itemName}">Name</td>
+                                    <td><span class="meta-chip" th:text="${item.category}">Category</span></td>
+                                    <td th:text="${item.location}">Location</td>
+                                    <td>
+                                        <span class="item-badge-pill"
+                                              th:classappend="${item.status == 'ACTIVE' ? 'badge-strong' : (item.status == 'RECOVERED' ? 'badge-recovered' : 'badge-low')}"
+                                              th:text="${item.status}">ACTIVE</span>
+                                    </td>
+                                    <td th:text="${item.reporterName ?: 'Student'}">User</td>
+                                    <td th:text="${item.reportDate != null ? #temporals.format(item.reportDate, 'dd MMM yyyy') : 'N/A'}">Date</td>
+                                    <td>
+                                        <div style="display: flex; gap: 0.4rem;">
+                                            <a th:href="@{/items/{id}(id=${item.itemId})}" class="btn btn-outline btn-sm">View</a>
+                                            <form th:action="@{/admin/items/delete/{id}(id=${item.itemId})}" method="post" style="margin: 0;">
+                                                <button type="submit" class="btn btn-danger btn-sm"
+                                                        onclick="return confirm('Permanently delete this report?');">Delete</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 4: Recovery History Audit Log -->
+                <div id="historyTab" class="admin-tab-panel card" style="display: none;">
+                    <div class="card-header">
+                        <span class="card-title">Recovery Audit History</span>
+                        <span class="item-badge-pill badge-recovered">HANDOVER LOG</span>
+                    </div>
+
+                    <div th:if="${recoveryHistory == null or recoveryHistory.isEmpty()}" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                        No item handovers recorded yet.
+                    </div>
+
+                    <div th:if="${recoveryHistory != null and !recoveryHistory.isEmpty()}" class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Audit ID</th>
+                                    <th>Item Recovered</th>
+                                    <th>Verified Owner</th>
+                                    <th>Verified By</th>
+                                    <th>Recovery Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="r : ${recoveryHistory}">
+                                    <td><strong th:text="'REC-' + ${r.recoveryId}">REC-1</strong></td>
+                                    <td style="font-weight: 600;" th:text="${r.itemName}">Item</td>
+                                    <td th:text="${r.claimantName}">Owner</td>
+                                    <td><span class="item-badge-pill badge-strong" th:text="${r.verifierName}">Admin</span></td>
+                                    <td th:text="${r.recoveredAt != null ? #temporals.format(r.recoveredAt, 'dd MMM yyyy, HH:mm') : 'N/A'}">Time</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 5: Registered Users Directory -->
+                <div id="usersTab" class="admin-tab-panel card" style="display: none;">
+                    <div class="card-header">
+                        <span class="card-title">Registered Campus Accounts</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Department</th>
+                                    <th>Register No</th>
+                                    <th>Phone</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="u : ${allUsers}">
+                                    <td th:text="'#' + ${u.userId}">#1</td>
+                                    <td style="font-weight: 600;" th:text="${u.name}">Name</td>
+                                    <td th:text="${u.email}">Email</td>
+                                    <td>
+                                        <span class="item-badge-pill"
+                                              th:classappend="${u.role == 'ROLE_ADMIN' ? 'badge-lost' : 'badge-found'}"
+                                              th:text="${u.role}">ROLE</span>
+                                    </td>
+                                    <td th:text="${u.department}">Dept</td>
+                                    <td th:text="${u.rollNumber}">Roll</td>
+                                    <td th:text="${u.phone}">Phone</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function switchAdminTab(panelId, btn) {
+            document.querySelectorAll('.admin-tab-panel').forEach(p => p.style.display = 'none');
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(panelId).style.display = 'block';
+            btn.classList.add('active');
+        }
+
+        function submitClaimDecision(form, claimId, fallbackComment) {
+            const input = document.getElementById('comment-' + claimId);
+            const val = input && input.value.trim() ? input.value.trim() : fallbackComment;
+            form.querySelector('input[name="comments"]').value = val;
+            return confirm('Confirm this verification decision?');
+        }
+    </script>
+</body>
+</html>

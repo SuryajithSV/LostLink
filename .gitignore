@@ -1,0 +1,13 @@
+# Local Secrets / Machine Overrides
+application-local.properties
+
+# Build & Runtime Artifacts
+target/
+uploads/
+*.log
+*.jar
+*.war
+
+# OS Files
+.DS_Store
+Thumbs.db

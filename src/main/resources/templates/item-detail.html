@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Item Details | LostLink</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="app-container">
+        <aside th:replace="~{fragments/sidebar :: studentSidebar('browse')}"></aside>
+
+        <!-- Main Content Area -->
+        <main class="app-main">
+            <header class="top-navbar">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <button type="button" class="mobile-nav-toggle" onclick="document.getElementById('appSidebar').classList.toggle('open')">☰</button>
+                    <div class="page-title-section">
+                        <h1>Item Details</h1>
+                        <p th:text="'Report ID: #' + ${item.itemId}">Report ID</p>
+                    </div>
+                </div>
+                <div class="navbar-actions">
+                    <a th:href="@{${user != null and user.role == 'ROLE_ADMIN' ? '/admin' : '/items/browse'}}" class="btn btn-outline btn-sm">
+                        ← Back
+                    </a>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <div class="card" style="max-width: 920px; margin: 0 auto 2rem auto;">
+                    <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 2rem;">
+                        <!-- Image Column -->
+                        <div>
+                            <div class="item-card-image" style="height: 280px; border-radius: var(--radius-md);">
+                                <img th:if="${item.imagePath != null and !#strings.isEmpty(item.imagePath)}"
+                                     th:src="${item.imagePath}" th:alt="${item.itemName}">
+                                <div th:if="${item.imagePath == null or #strings.isEmpty(item.imagePath)}"
+                                     style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
+                                    <span style="font-size: 4.25rem;" th:text="${item.categoryIcon}">📦</span>
+                                    <span style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem;">No Photograph Attached</span>
+                                </div>
+                            </div>
+
+                            <div style="margin-top: 1.25rem; display: flex; justify-content: center; gap: 0.5rem; flex-wrap: wrap;">
+                                <span class="item-badge-pill"
+                                      th:classappend="${item.reportType == 'LOST' ? 'badge-lost' : 'badge-found'}"
+                                      th:text="${item.reportType + ' ITEM'}">STATUS</span>
+
+                                <span class="item-badge-pill"
+                                      th:classappend="${item.status == 'ACTIVE' ? 'badge-strong' : (item.status == 'RECOVERED' ? 'badge-recovered' : 'badge-low')}"
+                                      th:text="${item.status}">ACTIVE</span>
+
+                                <span th:if="${item.reportType == 'FOUND' and pendingClaimsCount > 0}"
+                                      class="item-badge-pill badge-possible"
+                                      th:text="${pendingClaimsCount + ' Claim(s) In Queue'}">1 Claim</span>
+                            </div>
+                        </div>
+
+                        <!-- Info Column -->
+                        <div>
+                            <h2 style="font-size: 1.6rem; margin-bottom: 0.75rem;" th:text="${item.itemName}">Item Name</h2>
+
+                            <div class="item-meta-row" style="margin-bottom: 1.25rem;">
+                                <span class="meta-chip" th:text="'🏷️ ' + ${item.category}">Category</span>
+                                <span class="meta-chip" th:if="${item.brand != null and !#strings.isEmpty(item.brand)}" th:text="'🏭 ' + ${item.brand}">Brand</span>
+                                <span class="meta-chip" th:if="${item.colour != null and !#strings.isEmpty(item.colour)}" th:text="'🎨 ' + ${item.colour}">Colour</span>
+                                <span class="meta-chip" th:text="'📍 ' + ${item.location}">Location</span>
+                            </div>
+
+                            <div style="background-color: var(--bg-base); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); margin-bottom: 1.5rem;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                    <h4 style="font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase;">Description</h4>
+                                    <span th:if="${item.reportType == 'FOUND' and !canSeeFullDescription}"
+                                          style="font-size: 0.72rem; color: var(--accent-amber);">🛡️ Fraud-Masked</span>
+                                </div>
+                                <p th:text="${canSeeFullDescription ? item.description : item.publicDescription}"
+                                   style="line-height: 1.6; color: var(--text-primary);"></p>
+                            </div>
+
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; font-size: 0.88rem;">
+                                <div>
+                                    <span style="color: var(--text-muted);">Date of Incident:</span><br>
+                                    <strong th:text="${item.reportDate != null ? #temporals.format(item.reportDate, 'dd MMMM yyyy') : 'N/A'}">Date</strong>
+                                </div>
+                                <div th:if="${item.storageLocation != null}">
+                                    <span style="color: var(--text-muted);">Safe Custody Location:</span><br>
+                                    <strong style="color: var(--brand-primary);" th:text="${item.storageLocation}">Location</strong>
+                                </div>
+                            </div>
+
+                            <div th:if="${item.reporterName != null}" style="font-size: 0.85rem; padding: 0.75rem; background: var(--bg-elevated); border-radius: var(--radius-sm); margin-bottom: 1.5rem;">
+                                <strong>Reported by:</strong> <span th:text="${item.reporterName}">Student</span>
+                            </div>
+
+                            <!-- Claim Action for Found Items -->
+                            <div th:if="${item.claimable and item.userId != user?.userId}">
+                                <div th:if="${alreadyClaimed}" class="alert alert-info" style="margin-bottom: 0;">
+                                    ⏳ You have already submitted an ownership claim for this item. <a th:href="@{/claims/my-claims}" style="color: #fff; font-weight: 700;">Track Status →</a>
+                                </div>
+                                <a th:if="${!alreadyClaimed}" th:href="@{/claims/submit(foundItemId=${item.itemId})}" class="btn btn-primary" style="width: 100%; padding: 0.85rem;">
+                                    📝 Submit Ownership Claim
+                                </a>
+                            </div>
+
+                            <!-- Owner Actions -->
+                            <div th:if="${item.status == 'ACTIVE' and item.userId == user?.userId}" style="display: flex; gap: 0.75rem;">
+                                <form th:action="@{/items/mark-recovered/{id}(id=${item.itemId})}" method="post" style="flex: 1; margin: 0;">
+                                    <button type="submit" class="btn btn-success" style="width: 100%;"
+                                            onclick="return confirm('Mark this item as recovered / found?');">
+                                        ✅ Mark as Recovered
+                                    </button>
+                                </form>
+                                <form th:action="@{/items/withdraw/{id}(id=${item.itemId})}" method="post" style="margin: 0;">
+                                    <button type="submit" class="btn btn-danger"
+                                            onclick="return confirm('Withdraw this report?');">
+                                        Withdraw
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Suggested Matches For This Item -->
+                <div th:if="${itemMatches != null and !itemMatches.isEmpty()}" class="card" style="max-width: 920px; margin: 0 auto;">
+                    <div class="card-header">
+                        <span class="card-title">✨ Automated Smart Matches for This Report</span>
+                        <a th:href="@{/matches}" style="color: var(--brand-primary); text-decoration: none; font-size: 0.85rem; font-weight: 600;">Go to Smart Matches →</a>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+                        <div th:each="m : ${itemMatches}" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: var(--bg-base); border-radius: var(--radius-md); border: 1px solid var(--border-subtle); flex-wrap: wrap; gap: 0.75rem;">
+                            <div>
+                                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                                    <span class="item-badge-pill" th:classappend="${m.strengthBadgeClass}" th:text="${m.matchScore} + '% MATCH'">92% MATCH</span>
+                                    <strong th:text="${item.reportType == 'LOST' ? m.foundItemName : m.lostItemName}">Matched Item</strong>
+                                </div>
+                                <div style="font-size: 0.82rem; color: var(--text-secondary);">
+                                    📍 <span th:text="${item.reportType == 'LOST' ? m.foundItemLocation : m.lostItemLocation}">Loc</span>
+                                    <span th:if="${item.reportType == 'LOST' and m.foundItemStorageLocation != null}"
+                                          th:text="' | 🏛️ ' + ${m.foundItemStorageLocation}"></span>
+                                </div>
+                            </div>
+                            <a th:href="@{/items/{id}(id=${item.reportType == 'LOST' ? m.foundItemId : m.lostItemId})}"
+                               class="btn btn-outline btn-sm">View Matched Item →</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

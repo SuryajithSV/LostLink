@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submit Claim | LostLink</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="app-container">
+        <aside th:replace="~{fragments/sidebar :: studentSidebar('my-claims')}"></aside>
+
+        <!-- Main Content Area -->
+        <main class="app-main">
+            <header class="top-navbar">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <button type="button" class="mobile-nav-toggle" onclick="document.getElementById('appSidebar').classList.toggle('open')">☰</button>
+                    <div class="page-title-section">
+                        <h1>Submit Ownership Claim</h1>
+                        <p>Provide private identifying verification details to prove rightful ownership.</p>
+                    </div>
+                </div>
+                <div class="navbar-actions">
+                    <a th:href="@{/items/browse}" class="btn btn-outline btn-sm">Back to Browse</a>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+                <div th:if="${alreadyClaimed}" class="alert alert-info">
+                    ⏳ You already have a pending claim under review for this item. <a th:href="@{/claims/my-claims}" style="color: #fff; font-weight: 700;">View My Claims →</a>
+                </div>
+
+                <div class="card" style="max-width: 800px; margin: 0 auto;">
+                    <!-- Found Item Preview -->
+                    <div style="background-color: var(--bg-base); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); margin-bottom: 1.5rem;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span class="item-badge-pill badge-found" style="font-size: 0.72rem;">ITEM CLAIM TARGET</span>
+                            <span style="font-size: 0.8rem; color: var(--text-muted);" th:text="'Report ID: #' + ${foundItem.itemId}">ID</span>
+                        </div>
+                        <h3 th:text="${foundItem.itemName}" style="font-size: 1.2rem; margin-bottom: 0.35rem;">Found Item</h3>
+                        <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                            Category: <strong th:text="${foundItem.category}">Category</strong> |
+                            Found At: <strong th:text="${foundItem.location}">Location</strong> |
+                            Date: <strong th:text="${foundItem.reportDate != null ? #temporals.format(foundItem.reportDate, 'dd MMM yyyy') : 'N/A'}">Date</strong>
+                        </div>
+                        <div th:if="${foundItem.storageLocation != null}" style="font-size: 0.82rem; color: var(--brand-primary);">
+                            🏛️ Safe Custody Location: <strong th:text="${foundItem.storageLocation}">Desk</strong>
+                        </div>
+                    </div>
+
+                    <div th:if="${matchId != null}" class="alert alert-success">
+                        ✨ Claim linked to <strong>Smart Match #<span th:text="${matchId}">1</span></strong>. Upon approval, both your lost and found reports will automatically resolve.
+                    </div>
+
+                    <form th:action="@{/claims/submit}" method="post">
+                        <input type="hidden" name="foundItemId" th:value="${foundItem.itemId}">
+                        <input type="hidden" name="matchId" th:if="${matchId != null}" th:value="${matchId}">
+
+                        <div class="form-group">
+                            <label class="form-label" for="proofDescription">
+                                Detailed Proof of Ownership *
+                            </label>
+                            <textarea id="proofDescription" name="proofDescription" class="form-control" rows="6"
+                                      placeholder="Explain private details that only the true owner knows:
+- Serial numbers, IMEI, or Bluetooth pairing name
+- Stickers, hidden marks, engravings, or initials
+- Exact contents inside a wallet/bag or battery compartment..." required></textarea>
+                            <div class="form-text">
+                                The campus administrator reviews claims in strict First-In-First-Out (FIFO) order against the physical item before generating your handover code.
+                            </div>
+                        </div>
+
+                        <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+                            <a th:href="@{/items/browse}" class="btn btn-outline">Cancel</a>
+                            <button type="submit" class="btn btn-primary" style="padding: 0.75rem 2rem;" th:disabled="${alreadyClaimed}">
+                                Submit Claim for Verification
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
