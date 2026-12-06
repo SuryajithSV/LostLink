@@ -3,12 +3,16 @@ package com.lostlink;
 import com.lostlink.model.Admin;
 import com.lostlink.model.Student;
 import com.lostlink.model.User;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,11 +31,16 @@ public class AuthModuleTest {
     private PasswordEncoder passwordEncoder;
 
     @Autowired
-    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private JdbcTemplate jdbcTemplate;
 
-    @org.junit.jupiter.api.AfterEach
+    private final List<String> createdTestEmails = new ArrayList<>();
+
+    @AfterEach
     void cleanupTestUsers() {
-        jdbcTemplate.update("DELETE FROM users WHERE email NOT IN ('admin@lostlink.edu', 'suryajith@lostlink.edu', 'sham@lostlink.edu', 'nitin@lostlink.edu', 'rithvic@lostlink.edu')");
+        for (String email : createdTestEmails) {
+            jdbcTemplate.update("DELETE FROM users WHERE email = ?", email);
+        }
+        createdTestEmails.clear();
     }
 
     @Test
@@ -55,6 +64,8 @@ public class AuthModuleTest {
     @DisplayName("Verify Student Registration and Password Hashing")
     void testStudentRegistration() {
         String testEmail = "testuser_" + System.currentTimeMillis() + "@lostlink.edu";
+        createdTestEmails.add(testEmail);
+
         User registered = lostLinkService.registerStudent(
                 "Test Student",
                 testEmail,
@@ -81,6 +92,8 @@ public class AuthModuleTest {
     @DisplayName("Verify Duplicate Email Prevention")
     void testDuplicateEmailPrevention() {
         String testEmail = "dup_" + System.currentTimeMillis() + "@lostlink.edu";
+        createdTestEmails.add(testEmail);
+
         lostLinkService.registerStudent("User One", testEmail, "pass1", "ECE", "EC01", "1234567890");
 
         // Attempting second registration with identical email must throw IllegalArgumentException

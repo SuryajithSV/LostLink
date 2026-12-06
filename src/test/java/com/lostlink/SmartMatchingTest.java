@@ -122,5 +122,38 @@ public class SmartMatchingTest {
 
         assertEquals("RECOVERED", lostLinkService.getItemById(found.getItemId()).orElseThrow().getStatus());
         assertEquals("RECOVERED", lostLinkService.getItemById(lost.getItemId()).orElseThrow().getStatus());
+
+        // Attempting to reject or re-approve an already finalized claim must fail
+        assertThrows(IllegalStateException.class, () ->
+                lostLinkService.rejectClaim(claim.getClaimId(), admin.getUserId(), "Late rejection attempt"));
+        assertEquals("RECOVERED", lostLinkService.getItemById(found.getItemId()).orElseThrow().getStatus());
+    }
+
+    @Test
+    @DisplayName("Verify PENDING-Only Claim Transition Guard on Reject -> Approve")
+    void testRejectThenApproveBlocked() throws IOException {
+        User sham = lostLinkService.findByEmail("sham@lostlink.edu").orElseThrow();
+        User nitin = lostLinkService.findByEmail("nitin@lostlink.edu").orElseThrow();
+        User admin = lostLinkService.findByEmail("admin@lostlink.edu").orElseThrow();
+
+        FoundItem found = lostLinkService.reportFoundItem(
+                nitin.getUserId(),
+                "HP Laptop Charger",
+                "Black HP 45W adapter found in Lab 1",
+                "Electronics",
+                "HP",
+                "Black",
+                "Tech Park Lab 1",
+                LocalDate.now(),
+                "Tech Park Security Desk",
+                null
+        );
+
+        Claim claim = lostLinkService.submitClaim(sham.getUserId(), found.getItemId(), "Guessing maybe mine");
+        lostLinkService.rejectClaim(claim.getClaimId(), admin.getUserId(), "Proof insufficient");
+
+        assertThrows(IllegalStateException.class, () ->
+                lostLinkService.approveClaim(claim.getClaimId(), admin.getUserId(), "Cannot approve rejected claim"));
+        assertEquals("ACTIVE", lostLinkService.getItemById(found.getItemId()).orElseThrow().getStatus());
     }
 }

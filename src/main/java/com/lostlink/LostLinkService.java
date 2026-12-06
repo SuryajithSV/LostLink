@@ -4,6 +4,8 @@ import com.lostlink.model.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -52,14 +54,16 @@ public class LostLinkService implements CommandLineRunner {
 
     private final JdbcTemplate jdbcTemplate;
     private final PasswordEncoder passwordEncoder;
+    private final Environment environment;
 
     @Value("${lostlink.upload.dir:uploads}")
     private String uploadDir;
 
     @Autowired
-    public LostLinkService(JdbcTemplate jdbcTemplate, PasswordEncoder passwordEncoder) {
+    public LostLinkService(JdbcTemplate jdbcTemplate, PasswordEncoder passwordEncoder, Environment environment) {
         this.jdbcTemplate = jdbcTemplate;
         this.passwordEncoder = passwordEncoder;
+        this.environment = environment;
     }
 
     // =========================================================================
@@ -325,47 +329,65 @@ public class LostLinkService implements CommandLineRunner {
         return total != null ? total : 0;
     }
 
-    // Seed default accounts on startup
+    // Seed demo accounts ONLY when 'demo' profile is active; otherwise bootstrap admin from env vars if provided
     @Override
     public void run(String... args) {
-        if (!existsByEmail("admin@lostlink.edu")) {
-            Admin admin = new Admin();
-            admin.setName("Campus Administrator");
-            admin.setEmail("admin@lostlink.edu");
-            admin.setPasswordHash(passwordEncoder.encode("admin123"));
-            admin.setDepartment("Campus Administration");
-            admin.setPhone("044-27515000");
+        if (environment.acceptsProfiles(Profiles.of("demo"))) {
+            if (!existsByEmail("admin@lostlink.edu")) {
+                createAdminUser("Campus Administrator", "admin@lostlink.edu", "admin123", "Campus Administration",
+                        "044-27515000");
+            }
+            if (!existsByEmail("suryajith@lostlink.edu")) {
+                registerStudent("Suryajith S V", "suryajith@lostlink.edu", "student123", "CSE - IoT (Section B)",
+                        "25011102101", "9876543210");
+            }
+            if (!existsByEmail("sham@lostlink.edu")) {
+                registerStudent("Sham Nithish T", "sham@lostlink.edu", "student123", "CSE - IoT (Section B)",
+                        "25011102104", "9876543211");
+            }
+            if (!existsByEmail("nitin@lostlink.edu")) {
+                registerStudent("Nitin K Y", "nitin@lostlink.edu", "student123", "CSE", "25011102103", "9876543212");
+            }
+            if (!existsByEmail("rithvic@lostlink.edu")) {
+                registerStudent("Rithvic Raj", "rithvic@lostlink.edu", "student123", "CSE", "25011102105", "9876543213");
+            }
 
-            String sql = "INSERT INTO users (name, email, password_hash, role, department, roll_number, phone, created_at) "
-                    +
-                    "VALUES (?, ?, ?, 'ROLE_ADMIN', ?, 'ADMIN-01', ?, NOW())";
-            jdbcTemplate.update(sql, admin.getName(), admin.getEmail(), admin.getPasswordHash(), admin.getDepartment(),
-                    admin.getPhone());
+            // Run initial smart matching scan if active items exist without matches yet
+            Long matchCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM matches", Long.class);
+            if (matchCount != null && matchCount == 0) {
+                runGlobalMatchingScan(false);
+            }
+        } else {
+            String adminEmail = System.getenv("LOSTLINK_ADMIN_EMAIL");
+            String adminPass = System.getenv("LOSTLINK_ADMIN_PASSWORD");
+            if (adminEmail != null && !adminEmail.isBlank() && adminPass != null && !adminPass.isBlank()) {
+                if (!existsByEmail(adminEmail)) {
+                    createAdminUser("Campus Administrator", adminEmail.trim().toLowerCase(), adminPass,
+                            "Campus Administration", "0000000000");
+                }
+            } else {
+                Long adminCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE role = 'ROLE_ADMIN'",
+                        Long.class);
+                if (adminCount == null || adminCount == 0) {
+                    System.out.println("[SECURITY NOTICE] No admin account exists and 'demo' profile is disabled. "
+                            + "Set LOSTLINK_ADMIN_EMAIL and LOSTLINK_ADMIN_PASSWORD or start with --spring.profiles.active=demo.");
+                }
+            }
         }
+    }
 
-        if (!existsByEmail("suryajith@lostlink.edu")) {
-            registerStudent("Suryajith S V", "suryajith@lostlink.edu", "student123", "CSE - IoT (Section B)",
-                    "25011102101", "9876543210");
-        }
+    private void createAdminUser(String name, String email, String rawPassword, String department, String phone) {
+        Admin admin = new Admin();
+        admin.setName(name);
+        admin.setEmail(email);
+        admin.setPasswordHash(passwordEncoder.encode(rawPassword));
+        admin.setDepartment(department);
+        admin.setPhone(phone);
 
-        if (!existsByEmail("sham@lostlink.edu")) {
-            registerStudent("Sham Nithish T", "sham@lostlink.edu", "student123", "CSE - IoT (Section B)", "25011102104",
-                    "9876543211");
-        }
-
-        if (!existsByEmail("nitin@lostlink.edu")) {
-            registerStudent("Nitin K Y", "nitin@lostlink.edu", "student123", "CSE", "25CS103", "9876543212");
-        }
-
-        if (!existsByEmail("rithvic@lostlink.edu")) {
-            registerStudent("Rithvic Raj", "rithvic@lostlink.edu", "student123", "CSE", "25CS104", "9876543213");
-        }
-
-        // Run initial smart matching scan if active items exist without matches yet
-        Long matchCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM matches", Long.class);
-        if (matchCount != null && matchCount == 0) {
-            runGlobalMatchingScan(false);
-        }
+        String sql = "INSERT INTO users (name, email, password_hash, role, department, roll_number, phone, created_at) "
+                + "VALUES (?, ?, ?, 'ROLE_ADMIN', ?, 'ADMIN-01', ?, NOW())";
+        jdbcTemplate.update(sql, admin.getName(), admin.getEmail(), admin.getPasswordHash(), admin.getDepartment(),
+                admin.getPhone());
     }
 
     // =========================================================================
@@ -671,10 +693,18 @@ public class LostLinkService implements CommandLineRunner {
             throw new IllegalArgumentException("Claim not found: " + claimId);
         }
 
-        // 1. Approve this claim
-        jdbcTemplate.update(
-                "UPDATE claims SET status = 'APPROVED', reviewed_by = ?, review_comments = ? WHERE claim_id = ?",
+        if (!"PENDING".equalsIgnoreCase(claim.getStatus())) {
+            throw new IllegalStateException(
+                    "Only PENDING claims can be approved (Current status: " + claim.getStatus() + ").");
+        }
+
+        // 1. Atomically transition PENDING -> APPROVED before updating items or recovery history
+        int updated = jdbcTemplate.update(
+                "UPDATE claims SET status = 'APPROVED', reviewed_by = ?, review_comments = ? WHERE claim_id = ? AND status = 'PENDING'",
                 adminId, comments, claimId);
+        if (updated == 0) {
+            throw new IllegalStateException("Claim #" + claimId + " is no longer PENDING.");
+        }
 
         // 2. Mark found item RECOVERED
         jdbcTemplate.update("UPDATE items SET status = 'RECOVERED' WHERE item_id = ?", claim.getFoundItemId());
@@ -724,19 +754,28 @@ public class LostLinkService implements CommandLineRunner {
 
     @Transactional
     public void rejectClaim(Integer claimId, Integer adminId, String comments) {
-        Claim claim = null;
+        Claim claim;
         try {
             claim = jdbcTemplate.queryForObject(CLAIM_BASE_SELECT + "WHERE c.claim_id = ?", claimRowMapper, claimId);
-        } catch (EmptyResultDataAccessException ignored) {
+        } catch (EmptyResultDataAccessException e) {
+            throw new IllegalArgumentException("Claim not found: " + claimId);
         }
-        jdbcTemplate.update(
-                "UPDATE claims SET status = 'REJECTED', reviewed_by = ?, review_comments = ? WHERE claim_id = ?",
+
+        if (!"PENDING".equalsIgnoreCase(claim.getStatus())) {
+            throw new IllegalStateException(
+                    "Only PENDING claims can be rejected (Current status: " + claim.getStatus() + ").");
+        }
+
+        int updated = jdbcTemplate.update(
+                "UPDATE claims SET status = 'REJECTED', reviewed_by = ?, review_comments = ? WHERE claim_id = ? AND status = 'PENDING'",
                 adminId, comments, claimId);
-        if (claim != null) {
-            sendNotification(claim.getClaimantId(),
-                    "Your claim for '" + claim.getFoundItemName() + "' was rejected: " + comments,
-                    "/claims/my-claims");
+        if (updated == 0) {
+            throw new IllegalStateException("Claim #" + claimId + " is no longer PENDING.");
         }
+
+        sendNotification(claim.getClaimantId(),
+                "Your claim for '" + claim.getFoundItemName() + "' was rejected: " + comments,
+                "/claims/my-claims");
         LostLinkThreadWorker.executeAsync("REJECT_CLAIM: #" + claimId, "admin-" + adminId, null);
     }
 
